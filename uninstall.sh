@@ -33,12 +33,17 @@ for process in Path('/proc').iterdir():
         sys.exit('Stop the popAI server before uninstalling.')
 
 protected = set()
+managed = {}
 for name, roots_key in [('model-library.json', 'roots'), ('model-settings.json', 'model_roots')]:
     path = root / name
     if not path.exists():
         continue
     try:
         data = json.loads(path.read_text())
+        if name == 'model-library.json':
+            managed = data.get('managed', {})
+            if not isinstance(managed, dict):
+                raise ValueError('Invalid download registry.')
         locations = [*data.get(roots_key, []), data.get('destination')]
         locations += [data.get(key) for key in ('diffusion', 'encoder', 'vae', 'vision')]
         protected.update((root / location).resolve() for location in locations if location)
@@ -70,6 +75,24 @@ def remove(path):
     elif path.exists() and path not in protected and not path.name.endswith(('.gguf', '.safetensors', '.gguf.part', '.safetensors.part')):
         path.unlink()
 
+# Downloads may live outside the project. Only remove exact, unchanged records.
+eligible = []
+for filename, record in managed.items():
+    path = Path(filename)
+    if (not path.is_absolute() or path.suffix not in {'.gguf', '.safetensors'}
+            or not isinstance(record, dict) or str(path.parent) != record.get('directory')
+            or path.resolve() != path or path.is_symlink() or not path.is_file()):
+        continue
+    info = path.stat()
+    if (info.st_size, info.st_mtime_ns) != (record.get('size'), record.get('mtime_ns')):
+        protected.add(path)
+        print(f'Kept modified download: {path}')
+        continue
+    eligible.append(path)
+
+for path in eligible:
+    path.unlink()
+
 for name in (
     'backends', 'tools', 'web', 'native', 'patches', 'prototypes', 'tests',
     'docs', '.github', '__pycache__', 'jobs', 'logs', 'references',
@@ -97,5 +120,5 @@ if not (root / 'models').is_symlink() and not prompt_dir.is_symlink() and prompt
 (root / script.name).unlink()
 if not any(root.iterdir()):
     root.rmdir()
-print('popAI uninstalled. Image generation models and system packages were preserved.')
+print('popAI uninstalled. Imported models and system packages were preserved.')
 PY
