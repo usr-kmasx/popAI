@@ -211,7 +211,7 @@ test('Hide sits beside Generate and New, gear has no hover menu, and status reop
  const h=harness({state:'idle'});await tick();
  const fields=h.query('#composer-fields');
  assert.notEqual(fields.inert,true);
- h.query('#enhance-control').events.pointerenter({pointerType:'mouse'});
+ h.query('#enhance-prompt').events.pointerenter({pointerType:'mouse'});
  assert.equal(h.query('#enhance-options').hidden,false);
  assert.equal(typeof h.query('#model-button').events.click,'function');
  h.query('#hide-composer').events.click();
@@ -235,13 +235,13 @@ test('Undo is the last enhancement option and appears only with a restorable pro
  assert.equal(restored.query('#prompt').value,'Enhanced sky');
  assert.equal(restored.query('#undo-enhance').hidden,false);
  assert.equal(restored.query('#enhance-prompt').disabled,false);
- restored.query('#enhance-control').events.pointerenter({pointerType:'mouse'});
+ restored.query('#enhance-prompt').events.pointerenter({pointerType:'mouse'});
  assert.equal(restored.query('#enhance-options').hidden,false);
  restored.query('#undo-enhance').events.click();
  assert.equal(restored.query('#prompt').value,'Blue sky');
  assert.equal(restored.query('#undo-enhance').hidden,true);
  assert.equal(restored.query('#enhance-options').hidden,true);
- restored.query('#enhance-control').events.pointerenter({pointerType:'mouse'});
+ restored.query('#enhance-prompt').events.pointerenter({pointerType:'mouse'});
  assert.equal(restored.query('#enhance-options').hidden,false);
  assert.equal(JSON.parse(store.get('popai.prompt-state')).undo,null);
 
@@ -590,7 +590,7 @@ test('prompt processing card expands independently and supports three persisted 
  job.enhancer.options={corrector:false,enhancer:false,lite:true};
  await h.timers.shift()();
  assert.equal(run('canImprovePrompt()'),true);
- h.query('#enhance-control').events.pointerenter({pointerType:'mouse'});
+ h.query('#enhance-prompt').events.pointerenter({pointerType:'mouse'});
  assert.equal(h.query('#enhance-options').hidden,false);
  h.query('#prompt-processing-toggle').events.click();
  assert.equal(panel.hidden,true);
@@ -623,7 +623,7 @@ test('wand offers every enhancer mode regardless of thinking settings',async()=>
   vm.runInContext('setBusy()',h.context);
   const wand=h.query('#enhance-prompt'),menu=h.query('#enhance-options');
   assert.ok(modes.every(b=>!b.hidden&&!b.disabled));
-  h.query('#enhance-control').events.pointerenter({pointerType:'mouse'});
+  h.query('#enhance-prompt').events.pointerenter({pointerType:'mouse'});
   assert.equal(menu.hidden,false);
   await wand.events.click();
   assert.equal(h.calls.filter(c=>c.path==='/api/enhance').length,0);

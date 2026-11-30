@@ -185,7 +185,7 @@
     return reply;
   }
 
-  control.addEventListener('pointerenter', event => {
+  toggle.addEventListener('pointerenter', event => {
     if (event.pointerType !== 'touch') showMenu(true);
   });
   control.addEventListener('pointerleave', () => {
@@ -203,7 +203,7 @@
   document.addEventListener('pointerdown', event => {
     if (!control.contains(event.target)) showMenu(false);
   });
-  document.querySelector('#enhance-control').addEventListener('pointerenter', () => showMenu(false));
+  document.querySelector('#enhance-prompt').addEventListener('pointerenter', () => showMenu(false));
   toggle.addEventListener('click', () => {
     showMenu(true);
     menu.querySelector('button').focus();

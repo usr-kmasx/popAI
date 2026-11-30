@@ -374,3 +374,9 @@ input{width:100%;height:60px;padding:0 54px 0 58px;border:1px solid #ffffff20;bo
 .chat-list-row{display:grid;grid-template-columns:minmax(0,1fr) 32px;gap:4px}
 #chat-list .chat-delete{display:grid;place-items:center;padding:0;color:#aab7ac}
 #chat-list .chat-delete:hover{background:#493a37;color:#f2c6bd}
+
+/* Only the trigger receives hover until the open menu needs a pointer bridge. */
+#enhance-control,.chat-control{pointer-events:none}
+#enhance-prompt,#chat-toggle,
+#enhance-control:has(#enhance-prompt[aria-expanded="true"]),
+.chat-control:has(#chat-toggle[aria-expanded="true"]){pointer-events:auto}

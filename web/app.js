@@ -548,7 +548,7 @@ function setEnhanceOptions(open) {
   enhancePrompt.setAttribute('aria-expanded', String(visible));
 }
 
-enhanceControl.addEventListener('pointerenter', event => {
+enhancePrompt.addEventListener('pointerenter', event => {
   if (event.pointerType !== 'touch') setEnhanceOptions(true);
 });
 enhanceControl.addEventListener('pointerleave', () => {
