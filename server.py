@@ -1185,6 +1185,7 @@ def create_server(manager, port=7860):
             assets = {'/': ('index.html', 'text/html; charset=utf-8'),
                       '/app.js': ('app.js', 'text/javascript; charset=utf-8'),
                       '/eyes.js': ('eyes.js', 'text/javascript; charset=utf-8'),
+                      '/chat.js': ('chat.js', 'text/javascript; charset=utf-8'),
                       '/sketch.html': ('sketch.html', 'text/html; charset=utf-8'),
                       '/pose.html': ('pose.html', 'text/html; charset=utf-8'),
                       '/pose.js': ('pose.js', 'text/javascript; charset=utf-8'),
@@ -1212,6 +1213,10 @@ def create_server(manager, port=7860):
         def do_POST(self):
             if not self.valid_host() or self.headers.get('Origin', 'http://' + self.headers.get('Host', '')) != 'http://' + self.headers.get('Host', ''):
                 return self.send(403, {'error': 'Origin not allowed.'})
+            cancel_chat = re.fullmatch(r'/api/chat/([0-9a-f]{32})/cancel', self.path)
+            if cancel_chat:
+                manager.enhancer.cancel_chat(cancel_chat[1])
+                return self.send(200, {})
             if self.path == '/api/enhance/cancel':
                 return self.send(200,manager.enhancer.cancel_current())
             if self.path == '/api/cancel':
@@ -1249,7 +1254,7 @@ def create_server(manager, port=7860):
                     return self.send(400, {'error':str(exc)})
                 except RuntimeError as exc:
                     return self.send(409, {'error':str(exc)})
-            if self.path not in {'/api/generate', '/api/models', '/api/settings','/api/library','/api/enhance','/api/references/release'}:
+            if self.path not in {'/api/generate', '/api/models', '/api/settings','/api/library','/api/enhance','/api/chat','/api/references/release'}:
                 return self.send(404, {'error': 'Not found.'})
             if self.headers.get_content_type() != 'application/json':
                 return self.send(415, {'error': 'Send the request as application/json.'})
@@ -1261,10 +1266,20 @@ def create_server(manager, port=7860):
                 if not isinstance(body, dict):
                     raise ValueError('Invalid request.')
                 if self.path=='/api/references/release':return self.send(200,manager.release_references(body.get('ids')))
-                if self.path=='/api/enhance':
+                if self.path in {'/api/enhance', '/api/chat'}:
                     with manager.operation_lock:
-                        if manager.status()['state']=='running':raise RuntimeError('Wait for image generation to finish before enhancing the prompt.')
-                        iterator=manager.enhancer.stream(body.get('prompt'),body.get('editing',False),mode=body.get('mode','simple'))
+                        if manager.status()['state'] == 'running':
+                            raise RuntimeError('Wait for image generation to finish before using the text engine.')
+                        if self.path == '/api/chat':
+                            request_id = body.get('request_id')
+                            if request_id is not None and (not isinstance(request_id, str)
+                                    or not re.fullmatch(r'[0-9a-f]{32}', request_id)):
+                                raise ValueError('Invalid chat request ID.')
+                            iterator = manager.enhancer.chat(
+                                body.get('messages'), thinking=body.get('thinking', False), request_id=request_id,
+                            )
+                        else:
+                            iterator = manager.enhancer.stream(body.get('prompt'),body.get('editing',False),mode=body.get('mode','simple'))
                         first=next(iterator)
                     self.send_response(200)
                     self.send_header('Content-Type','application/x-ndjson; charset=utf-8')

@@ -531,7 +531,6 @@ function setBusy(value = running) {
   cancelGeneration.disabled = stopping;
   stage.classList.toggle('busy', busy);
   form.setAttribute('aria-busy', String(busy));
-  enhanceControl.hidden = busy || (!processingSupported&&undoPrompt===null);
   const canImprove = canImprovePrompt();
   const canUndo = !busy && undoPrompt !== null;
   undoEnhance.hidden = !canUndo;
@@ -540,18 +539,11 @@ function setBusy(value = running) {
     option.hidden=!processingSupported;
     option.disabled=!canImprove||option.hidden;
   }
-  enhancePrompt.disabled = !canImprove && !canUndo;
-  if(enhancePrompt.disabled)setEnhanceOptions(false);
-  const action=!canImprove&&canUndo?'Undo prompt enhancement':'Enhance prompt';
-  enhancePrompt.title=action;
-  enhancePrompt.setAttribute('aria-label',action);
-  enhancePrompt.classList.toggle('enhancing',enhancing);
-  enhancePrompt.setAttribute('aria-busy',String(enhancing));
   cancelEnhance.hidden = !enhancing;
 }
 
 function setEnhanceOptions(open) {
-  const visible = open && !enhancePrompt.disabled && ((processingSupported && canImprovePrompt()) || !undoEnhance.hidden);
+  const visible = open && !composerFields.inert;
   enhanceOptions.hidden = !visible;
   enhancePrompt.setAttribute('aria-expanded', String(visible));
 }
@@ -575,13 +567,14 @@ document.addEventListener('pointerdown', event => {
   if (!enhanceOptions.hidden && !enhanceControl.contains(event.target)) setEnhanceOptions(false);
 });
 enhancePrompt.addEventListener('click', () => {
-  if (enhancePrompt.disabled) return;
   setEnhanceOptions(true);
   if (!enhanceOptions.hidden) enhanceOptions.querySelector('button:not([hidden]):not(:disabled)')?.focus();
 });
 enhanceOptions.addEventListener('click', event => {
-  const option = event.target.closest('button[data-mode]');
-  if (option && !option.hidden && !option.disabled && allowedPromptMode(option.dataset.mode)) improvePrompt(option.dataset.mode);
+  const button = event.target.closest('button');
+  if (!button || button.hidden || button.disabled) return;
+  setEnhanceOptions(false);
+  if (allowedPromptMode(button.dataset.mode)) improvePrompt(button.dataset.mode);
 });
 
 const thoughtPopup=document.querySelector('#thought-popup');
@@ -1653,6 +1646,7 @@ const composerMessage = document.querySelector('.composer-message');
 function setComposerCollapsed(collapsed) {
   composer.classList.toggle('is-collapsed', collapsed);
   composerFields.inert = collapsed;
+  if (collapsed) setEnhanceOptions(false);
 }
 
 composerMessage.addEventListener('pointerenter', event => {

@@ -123,13 +123,13 @@ class PromptEnhancerModeTests(unittest.TestCase):
 
     def test_corrector_rules_preserve_intent_and_literal_image_text(self):
         rules = self.enhancer.corrector_system
-        for phrase in ('natural American English', 'without changing the intended scene',
-                       'every explicit detail', 'stay faithful to the original wording',
-                       'preserve everything else', 'literal text intended to appear in the image',
-                       'Do not add visual details or artistic improvements',
-                       'Return only the corrected English paragraph'):
-            self.assertIn(phrase, rules)
-        self.assertEqual(len(rules.strip().splitlines()), 1)
+        instructions = [line.split('.', 1)[1].strip() for line in rules.splitlines() if line[:1].isdigit()]
+        self.assertEqual([line.split('.')[0] for line in instructions],
+                         ['Organize', 'Understand the context', 'Correct', 'Translate'])
+        self.assertIn('correct the total to match the list', instructions[2])
+        self.assertIn('natural American English', instructions[3])
+        self.assertIn('any text meant to appear in the image exactly as written', instructions[3])
+        self.assertIn('Return only the finished English description.', rules)
 
     def test_reference_edit_preserves_edit_scope(self):
         original = 'muda só o fundo pra azul'

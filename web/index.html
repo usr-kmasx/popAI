@@ -6,9 +6,10 @@
   <meta name="color-scheme" content="dark">
   <title>popAI</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="/style.css?v=manual-upscale3">
-  <script src="/app.js?v=manual-upscale3" defer></script>
+  <link rel="stylesheet" href="/style.css?v=composer-chat5">
+  <script src="/app.js?v=composer-chat2" defer></script>
   <script src="/eyes.js?v=mascot1" defer></script>
+  <script src="/chat.js?v=6" defer></script>
 </head>
 <body>
   <main class="stage" aria-label="Wallpaper creator">
@@ -27,24 +28,41 @@
         <div id="reference-preview" aria-label="Reference images" hidden></div>
         <form id="form" autocomplete="off">
           <input id="reference-file" type="file" accept="image/png,image/jpeg,image/webp" multiple hidden>
-          <button id="add-reference" disabled type="button" aria-label="Add reference image" title="Add an image to edit">+</button>
-          <button id="draw-reference" type="button" aria-label="Draw reference" title="Draw reference" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5.25 16.4 10.9-10.9a2.1 2.1 0 0 1 2.97 2.97l-10.9 10.9L4 20.5l1.25-4.1Z"/><path d="m13.85 7.8 2.95 2.95"/><path d="m5.25 16.4 2.97 2.97"/></svg></button>
           <label class="sr-only" for="prompt">Describe your wallpaper</label>
           <div class="prompt-frame">
             <textarea id="prompt" name="prompt" rows="1" wrap="soft" placeholder="Describe your image…" maxlength="16000" required aria-describedby="status" aria-keyshortcuts="Enter Shift+Enter"></textarea>
           </div>
+          <div class="chat-control">
+            <button id="chat-toggle" type="button" aria-label="Chats" title="Chats" aria-controls="chat-menu" aria-expanded="false">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14a3 3 0 0 1-3 3h-4l-5 3v-3a3 3 0 0 1-2-3V8a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3z"/></svg>
+            </button>
+            <div id="chat-menu" role="group" aria-labelledby="chat-heading" hidden>
+              <h2 id="chat-heading">Chats</h2>
+              <button id="chat-new" type="button"><span aria-hidden="true">+</span> New chat</button>
+              <div id="chat-list" hidden></div>
+            </div>
+          </div>
           <div id="enhance-control">
-            <button id="enhance-prompt" type="button" aria-label="Enhance prompt" aria-expanded="false" aria-controls="enhance-options" title="Enhance prompt" disabled><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="enhance-wand" d="m4 20 11-11 3 3L7 23M12.5 11.5l3 3" transform="translate(0 -2)"/><path class="enhance-star" d="m18 2 1 3 3 1-3 1-1 3-1-3-3-1 3-1 1-3ZM5 3l.7 2.3L8 6l-2.3.7L5 9l-.7-2.3L2 6l2.3-.7L5 3Z"/></svg></button>
-            <div id="enhance-options" role="group" aria-label="Prompt enhancement modes" hidden>
-              <button type="button" id="enhance-simple" data-mode="simple">Simple</button>
+            <button id="enhance-prompt" type="button" aria-label="Prompt actions" aria-expanded="false" aria-controls="enhance-options" title="Prompt actions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+            <div id="enhance-options" role="group" aria-label="Prompt actions" hidden>
+              <section class="composer-menu-group" aria-labelledby="composer-image-actions">
+                <h2 id="composer-image-actions">Image</h2>
+                <button id="generate-image" type="submit" form="form" aria-label="Generate image" title="Generate image" disabled><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5m-5 5 5-5 5 5"/></svg><span>Generate image</span></button>
+                <button id="new-generation" type="button" aria-label="Start a new generation"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 5H5v14h14v-8M17 3v8m-4-4h8"/></svg><span>New</span></button>
+                <button id="add-reference" disabled type="button" aria-label="Add reference image" title="Add an image to edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Add reference image</span></button>
+                <button id="draw-reference" type="button" aria-label="Draw reference" title="Draw reference" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5.25 16.4 10.9-10.9a2.1 2.1 0 0 1 2.97 2.97l-10.9 10.9L4 20.5l1.25-4.1Z"/><path d="m13.85 7.8 2.95 2.95"/><path d="m5.25 16.4 2.97 2.97"/></svg><span>Draw reference</span></button>
+                <button id="model-button" type="button" aria-label="Choose models" title="Choose models"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v2m0 12v2M4 12h2m12 0h2M6 6l2 2m8 8 2 2m0-12-2 2m-8 8-2 2M16 12a4 4 0 1 0-8 0 4 4 0 0 0 8 0z"/></svg><span>Settings</span></button>
+                <button id="hide-composer" type="button" aria-label="Hide prompt" title="Hide prompt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h14v10H5zm4 7h6"/></svg><span>Hide</span></button>
+              </section>
+              <section class="composer-menu-group" aria-labelledby="composer-enhancement-actions">
+                <h2 id="composer-enhancement-actions">Enhance prompt</h2>
+                <button type="button" id="enhance-simple" data-mode="simple">Simple</button>
               <button type="button" data-mode="detailed">More details</button>
               <button type="button" data-mode="creative">Creative</button>
               <button type="button" data-mode="cinematic">Dramatic</button>
-              <button id="undo-enhance" type="button" hidden>Undo</button>
+                <button id="undo-enhance" type="button" hidden>Undo</button>
+              </section>
             </div>
-          </div>
-          <div id="model-control">
-            <button id="model-button" type="button" aria-label="Choose models" title="Choose models">⚙</button>
           </div>
         </form>
       </div>
@@ -62,16 +80,32 @@
           <button id="retry-finalize" type="button" hidden>Upscale</button>
           <button id="cancel-generation" type="button" hidden>Cancel</button>
         </div>
-        <div class="new-generation-slot">
-          <button id="generate-image" type="submit" form="form" aria-label="Generate image" title="Generate image" disabled>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5m-5 5 5-5 5 5"/></svg>
-          </button>
-          <button id="new-generation" type="button" aria-label="Start a new generation">New</button>
-          <button id="hide-composer" type="button" aria-label="Hide prompt" title="Hide prompt">Hide</button>
-        </div>
+
       </div>
     </div>
   </main>
+  <dialog id="chat-dialog" aria-labelledby="chat-title">
+    <header class="chat-header">
+      <h2 id="chat-title">New chat</h2>
+      <button id="chat-close" type="button" aria-label="Close chat">×</button>
+    </header>
+    <div id="chat-messages" role="log" aria-label="Conversation" tabindex="0"></div>
+    <p id="chat-status" role="status" hidden></p>
+    <form id="chat-form">
+      <label class="sr-only" for="chat-input">Your message</label>
+      <textarea id="chat-input" rows="1" placeholder="Ask a question…" maxlength="3000" required></textarea>
+      <button id="chat-thinking" type="button" aria-label="Thinking" aria-pressed="false" title="Thinking off">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 6a3 3 0 0 0-5.8-1 4 4 0 0 0-2.1 6.6A4 4 0 0 0 7 18.5a2.6 2.6 0 0 0 5-.7V6Zm0 0a3 3 0 0 1 5.8-1 4 4 0 0 1 2.1 6.6A4 4 0 0 1 17 18.5a2.6 2.6 0 0 1-5-.7M7 10a3 3 0 0 1 2 2.5M17 10a3 3 0 0 0-2 2.5"/>
+          <path class="chat-thinking-slash" d="m3 3 18 18"/>
+        </svg>
+      </button>
+      <button id="chat-send" type="submit" aria-label="Send message" title="Send message">
+        <svg class="chat-send-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5m-5 5 5-5 5 5"/></svg>
+        <svg class="chat-stop-icon" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+      </button>
+    </form>
+  </dialog>
   <dialog id="sketch-dialog" aria-label="Draw a reference image"><iframe id="sketch-frame" title="Drawing editor" loading="eager"></iframe></dialog>
   <dialog id="pose-dialog" aria-label="Pose editor"><iframe id="pose-frame" title="Pose editor"></iframe></dialog>
   <dialog id="reference-dialog" aria-label="Reference image preview"><button id="reference-close" type="button" aria-label="Close image preview" title="Close">×</button><img id="reference-large" alt=""></dialog>

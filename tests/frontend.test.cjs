@@ -105,7 +105,7 @@ test('drawing button follows the selected model and submits a sketch through ref
  const css=fs.readFileSync('web/style.css','utf8');
  const sketch=fs.readFileSync('web/sketch.js','utf8');
  assert.match(html,/id="add-reference"[^>]*>[\s\S]*?id="draw-reference"/);
- assert.match(css,/#draw-reference\{[^}]*left:49px/);
+ assert.match(css,/#enhance-options button svg\{/);
  assert.match(sketch,/popai-sketch:submit/);
  assert.match(sketch,/popai-sketch:close/);
  const storage=new Map();
@@ -192,12 +192,7 @@ test('uploaded reference thumbnails open a full-size preview without modifying t
  assert.equal(h.query('#reference-preview').children.length,1);
 });
 
-test('Generate and New controls stay visible without input hover',async()=>{
- const css=fs.readFileSync('web/style.css','utf8');
- assert.match(css,/\.new-generation-slot\{[^}]*pointer-events:auto/);
- assert.doesNotMatch(css,/\.composer:has\(form:hover\) \.new-generation-slot/);
- assert.doesNotMatch(css,/\.new-generation-slot:has\(#new-generation:disabled\)/);
- assert.match(css,/\.composer-status\{max-width:calc\(100% - 244px\)/);
+test('Generate and New are available in the prompt menu',async()=>{
  const h=harness({state:'idle'});await tick();
  assert.equal(h.query('#new-generation').disabled,false);
  assert.equal(h.query('#generate-image').disabled,true);
@@ -211,12 +206,13 @@ test('Hide sits beside Generate and New, gear has no hover menu, and status reop
  const app=fs.readFileSync('web/app.js','utf8');
  assert.doesNotMatch(app,/scheduleComposerCollapse|composerIdleTimer/);
  assert.doesNotMatch(html,/id="model-options"/);
- assert.match(html,/<div class="new-generation-slot">[\s\S]*?id="generate-image"[\s\S]*?id="new-generation"[\s\S]*?id="hide-composer"/);
+ assert.match(html,/id="enhance-options"[\s\S]*?id="generate-image"[\s\S]*?id="new-generation"[\s\S]*?id="hide-composer"/);
  assert.doesNotMatch(html,/id="expand-composer"/);
  const h=harness({state:'idle'});await tick();
  const fields=h.query('#composer-fields');
  assert.notEqual(fields.inert,true);
- assert.equal(h.query('#model-control').events.pointerenter,undefined);
+ h.query('#enhance-control').events.pointerenter({pointerType:'mouse'});
+ assert.equal(h.query('#enhance-options').hidden,false);
  assert.equal(typeof h.query('#model-button').events.click,'function');
  h.query('#hide-composer').events.click();
  assert.equal(fields.inert,true);
@@ -245,7 +241,8 @@ test('Undo is the last enhancement option and appears only with a restorable pro
  assert.equal(restored.query('#prompt').value,'Blue sky');
  assert.equal(restored.query('#undo-enhance').hidden,true);
  assert.equal(restored.query('#enhance-options').hidden,true);
- assert.equal(restored.query('#enhance-prompt').disabled,true);
+ restored.query('#enhance-control').events.pointerenter({pointerType:'mouse'});
+ assert.equal(restored.query('#enhance-options').hidden,false);
  assert.equal(JSON.parse(store.get('popai.prompt-state')).undo,null);
 
  const editStore=new Map([['popai.prompt-state',JSON.stringify({version:1,text:'Enhanced sky',undo:{original:'Blue sky',enhanced:'Enhanced sky'}})]]);
@@ -583,7 +580,7 @@ test('prompt processing card expands independently and supports three persisted 
  h.query('#prompt').value='A cat';
  assert.equal(run('canImprovePrompt()'),true);
  vm.runInContext('setBusy()',h.context);
- assert.equal(h.query('#enhance-prompt').title,'Enhance prompt');
+ assert.match(fs.readFileSync('web/index.html','utf8'), /id="enhance-prompt"[^>]*aria-label="Prompt actions"/);
  assert.equal(run("allowedPromptMode('cinematic')"),true);
  assert.equal(run("allowedPromptMode('corrector')"),false);
  h.query('#prompt-corrector-enabled').checked=false;
@@ -593,7 +590,8 @@ test('prompt processing card expands independently and supports three persisted 
  job.enhancer.options={corrector:false,enhancer:false,lite:true};
  await h.timers.shift()();
  assert.equal(run('canImprovePrompt()'),true);
- assert.equal(h.query('#enhance-control').hidden,false);
+ h.query('#enhance-control').events.pointerenter({pointerType:'mouse'});
+ assert.equal(h.query('#enhance-options').hidden,false);
  h.query('#prompt-processing-toggle').events.click();
  assert.equal(panel.hidden,true);
 });

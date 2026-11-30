@@ -21,6 +21,7 @@ CORRECTOR_REASONING_BUDGET = 1024
 LITE_CONTEXT_SIZE = 4096
 LITE_CORRECTOR_REASONING_BUDGET = 512
 LITE_REASONING_BUDGET = 192
+CHAT_REASONING_BUDGET = 512
 PROMPT_PROCESSING_DEFAULTS = {'corrector': True, 'enhancer': True, 'lite': False}
 
 
@@ -67,6 +68,7 @@ class PromptEnhancer:
         self.state='stopped'
         self.error=None
         self.busy=False
+        self.chat_request_id = None
         self.request_cancel=threading.Event()
         self.native_socket=None
         self.token=secrets.token_urlsafe(32)
@@ -168,7 +170,7 @@ class PromptEnhancer:
         if self.stop_event.is_set() or self.request_cancel.is_set():
             raise RuntimeError('Prompt enhancement canceled.')
 
-    def _complete(self, system, user_message, temperature, *, phase, reasoning_budget=REASONING_BUDGET):
+    def _complete(self, system, user_message, temperature, *, phase, reasoning_budget=REASONING_BUDGET, history=(), max_tokens=-1):
         """Stream model-emitted reasoning and answer deltas to the local popup.
         Return only a validated answer for the next stage or final prompt.
         """
@@ -176,9 +178,10 @@ class PromptEnhancer:
         body = {
             'messages': [
                 {'role': 'system', 'content': system},
+                *history,
                 {'role': 'user', 'content': user_message},
             ],
-            'stream': True, 'max_tokens': -1,
+            'stream': True, 'max_tokens': max_tokens,
             'temperature': temperature, 'top_p': .9,
             'cache_prompt': False,
             'reasoning_budget_tokens': reasoning_budget,
@@ -243,24 +246,40 @@ class PromptEnhancer:
             with self.lock:
                 self.native_socket = None
         self._check_cancel()
-        if finish == 'length':
+        if finish == 'length' and phase != 'chat':
             raise RuntimeError(f'The prompt enhancer reached its {self.context_size}-token context limit. Try a shorter description.')
         result = ''.join(parts).strip()
-        if not complete or finish != 'stop' or not result:
+        if not complete or (finish != 'stop' and not (phase == 'chat' and finish == 'length')) or not result:
             raise RuntimeError('The prompt enhancer did not finish. Try again.')
         return result
 
-    def stream(self,prompt,editing=False,*,mode='simple'):
+    def chat(self, messages, *, thinking=False, request_id=None):
+        if type(thinking) is not bool:
+            raise ValueError('Thinking must be a boolean.')
+        if not isinstance(messages, list) or not 1 <= len(messages) <= 13 or len(messages) % 2 == 0:
+            raise ValueError('Send a valid chat conversation.')
+        for index, message in enumerate(messages):
+            role = 'user' if index % 2 == 0 else 'assistant'
+            if (not isinstance(message, dict) or set(message) != {'role', 'content'}
+                    or message['role'] != role or not isinstance(message['content'], str)
+                    or not message['content'].strip() or '\0' in message['content']):
+                raise ValueError('Send a valid chat message.')
+        if sum(len(message['content']) for message in messages) > 6000:
+            raise ValueError('The conversation is too long. Try a shorter message.')
+        return self.stream(messages[-1]['content'], chat_history=messages[:-1], chat_thinking=thinking, chat_request_id=request_id)
+
+    def stream(self,prompt,editing=False,*,mode='simple',chat_history=None,chat_thinking=False,chat_request_id=None):
         if not isinstance(prompt,str) or not prompt.strip() or len(prompt)>MAX_PROMPT_CHARS or '\0' in prompt:
             raise ValueError('Enter a valid description before enhancing the prompt.')
         if not isinstance(editing,bool):raise ValueError('Invalid request type.')
         if not isinstance(mode, str) or mode not in ENHANCER_MODES:
             raise ValueError('Choose Simple, More details, Creative, or Dramatic.')
-        if not self.request_lock.acquire(blocking=False):raise RuntimeError('A prompt is already being enhanced.')
+        if not self.request_lock.acquire(blocking=False):raise RuntimeError('The text engine is already processing a request.')
         try:
             with self.lock:
                 self.request_cancel.clear()
                 self.busy=True
+                self.chat_request_id = chat_request_id
             if self.stop_event.is_set():raise RuntimeError('The prompt enhancer is shutting down.')
             yield {'state':'started'}
             if self.status()['state']!='ready':
@@ -280,6 +299,19 @@ class PromptEnhancer:
                     self.request_cancel.wait(.1)
             self._check_cancel()
             started=time.monotonic()
+            if chat_history is not None:
+                budget = CHAT_REASONING_BUDGET if chat_thinking else 0
+                answer = yield from self._complete(
+                    'You are the local popAI chat assistant. Answer questions and explain concepts clearly '
+                    'in the language the user uses. You can discuss prompts and images from their descriptions. '
+                    'You cannot see attachments, generate images, or change app settings from this chat.',
+                    prompt.strip(), .35, phase='chat', reasoning_budget=budget,
+                    history=chat_history, max_tokens=768 + budget,
+                )
+                self._release()
+                yield {'text': answer}
+                yield {'state': 'done', 'seconds': round(time.monotonic() - started, 2)}
+                return
             correction_instruction = (
                 'Interpret, correct, and translate this reference-image edit into en-US:'
                 if editing else
@@ -318,8 +350,15 @@ class PromptEnhancer:
         finally:
             try:self._release()
             finally:
-                with self.lock:self.busy=False
+                with self.lock:
+                    self.busy=False
+                    self.chat_request_id = None
                 self.request_lock.release()
+
+    def cancel_chat(self, request_id):
+        with self.lock:
+            if self.chat_request_id == request_id:
+                self.cancel_current()
 
     def cancel_current(self):
         with self.lock:
