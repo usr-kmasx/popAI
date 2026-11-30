@@ -48,9 +48,11 @@
       remove.type = 'button';
       remove.className = 'chat-delete';
       remove.setAttribute('aria-label', 'Delete chat: ' + chat.title);
-      remove.title = 'Delete chat';
+      remove.disabled = pending?.chat === chat;
+      remove.title = remove.disabled ? 'Wait for the chat response to finish' : 'Delete chat';
       remove.innerHTML = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5m4-5v5"/></svg>';
       remove.addEventListener('click', () => {
+        if (pending?.chat === chat) return;
         const remaining = chats.filter(item => item !== chat);
         try {
           localStorage.setItem(storageKey, JSON.stringify(remaining));
@@ -60,7 +62,6 @@
           return;
         }
         if (current === chat) current = null;
-        if (pending?.chat === chat) send.click();
         chats = remaining;
         const index = [...list.children].indexOf(row);
         renderList();
@@ -259,6 +260,7 @@
       id: crypto.randomUUID().replaceAll('-', ''), controller: new AbortController(), stopping: false,
     };
     pending = turn;
+    renderList();
     input.value = '';
     resizeChatInput();
     setSendMode(true);
@@ -274,7 +276,6 @@
       chats = [chat, ...chats.filter(item => item !== chat)].slice(0, 20);
       try { localStorage.setItem(storageKey, JSON.stringify(chats)); }
       catch { errorMessage = 'Chat history could not be saved in this browser.'; }
-      renderList();
     } catch (error) {
       errorMessage = turn.stopping ? 'Stopped.' : error.message;
       if (current === chat && !input.value) {
@@ -283,6 +284,7 @@
       }
     } finally {
       pending = null;
+      renderList();
       setSendMode(false);
       send.disabled = false;
       if (current === chat) {

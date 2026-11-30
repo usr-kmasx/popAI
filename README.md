@@ -232,6 +232,17 @@ resumed after restarting the server. Settings, the model library and
 resumable model downloads remain persistent. A forced kill or power loss may leave the system's temporary
 directory until its normal cleanup.
 
+## Chat history
+
+Chat history and the chat thinking preference are stored locally in the browser.
+Reload each open tab to read the latest saved history. Uninstalling popAI
+leaves this browser data in place. Delete individual conversations from the chat
+menu or clear the site's browser data to remove all conversations.
+
+Chat, prompt correction, and enhancement share the local text engine and run
+one request at a time, even across browser tabs. The delete button is disabled
+for a conversation while it is responding.
+
 ## Installation and development notes
 
 The normal installer requires no compiler, CMake, Ninja, development headers

@@ -303,7 +303,7 @@ class GenerationManager:
     def retry_finalize(self, identity):
         with self.operation_lock:
             if self.enhancer.status()['busy']:
-                raise RuntimeError('Wait for prompt enhancement to finish.')
+                raise RuntimeError('Wait for the active chat or prompt enhancement to finish.')
             with self.lock:
                 if self.closed or self.job['state'] == 'running':
                     raise RuntimeError('Wait for the current job to finish.')
@@ -813,7 +813,7 @@ class GenerationManager:
         if not isinstance(prompt, str) or not prompt.strip() or len(prompt) > MAX_PROMPT_CHARS or '\0' in prompt:
             raise ValueError(f'Describe the image in up to {MAX_PROMPT_CHARS} characters.')
         if self.enhancer.status()['busy']:
-            raise RuntimeError('Wait for prompt enhancement to finish.')
+            raise RuntimeError('Wait for the active chat or prompt enhancement to finish.')
         references = [] if reference is None else [reference] if isinstance(reference, str) else reference
         if not isinstance(references, list) or len(references) > 10:
             raise ValueError('Attach up to 10 reference images.')
